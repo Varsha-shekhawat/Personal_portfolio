@@ -236,6 +236,7 @@ function initContactForm() {
 
     const name = form.querySelector('#form-name').value.trim();
     const email = form.querySelector('#form-email').value.trim();
+    const subjectInput = form.querySelector('#form-subject')?.value.trim();
     const message = form.querySelector('#form-message').value.trim();
 
     // Basic validation
@@ -269,21 +270,35 @@ function initContactForm() {
 
       if (response.ok) {
         // Show success message
-        if (successEl) successEl.style.display = 'flex';
+        if (successEl) {
+          const textSpan = successEl.querySelector('span');
+          if (textSpan) textSpan.textContent = "Message sent successfully! I'll get back to you soon.";
+          successEl.style.display = 'flex';
+        }
         form.reset();
-
-        // Hide success after 6 seconds
-        setTimeout(() => {
-          if (successEl) successEl.style.display = 'none';
-        }, 6000);
       } else {
         throw new Error('Form submission failed');
       }
     } catch (error) {
-      showFormError(form, submitBtn, 'Something went wrong. Please try emailing me directly.');
+      // Fallback: Open mailto link so the message is never lost!
+      const mailSubject = subjectInput ? `[Portfolio] ${subjectInput}` : `[Portfolio Contact] Message from ${name}`;
+      const mailBody = `Name: ${name}\nSender Email: ${email}\n\nMessage:\n${message}`;
+
+      const mailtoUrl = `mailto:varshashekhawatt@gmail.com?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
+      window.location.href = mailtoUrl;
+
+      if (successEl) {
+        const textSpan = successEl.querySelector('span');
+        if (textSpan) textSpan.textContent = "Opening your email application to send message directly to Varsha...";
+        successEl.style.display = 'flex';
+      }
+      form.reset();
     } finally {
       submitBtn.innerHTML = originalHTML;
       submitBtn.disabled = false;
+      setTimeout(() => {
+        if (successEl) successEl.style.display = 'none';
+      }, 6000);
     }
   });
 }
