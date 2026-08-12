@@ -261,15 +261,27 @@ function initContactForm() {
     submitBtn.disabled = true;
 
     try {
-      const formData = new FormData(form);
-      const response = await fetch(form.action, {
+      const payload = {
+        name: name,
+        email: email,
+        _subject: subjectInput ? `[Portfolio] ${subjectInput}` : `[Portfolio Contact] New message from ${name}`,
+        message: message,
+        _captcha: 'false',
+        _template: 'table'
+      };
+
+      const response = await fetch('https://formsubmit.co/ajax/varshashekhawatt@gmail.com', {
         method: 'POST',
-        body: formData,
-        headers: { 'Accept': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Accept': 'application/json' 
+        },
+        body: JSON.stringify(payload)
       });
 
-      if (response.ok) {
-        // Show success message
+      const resData = await response.json().catch(() => ({}));
+
+      if (response.ok && (resData.success === 'true' || resData.success === true || response.status === 200)) {
         if (successEl) {
           const textSpan = successEl.querySelector('span');
           if (textSpan) textSpan.textContent = "Message sent successfully! I'll get back to you soon.";
@@ -277,10 +289,10 @@ function initContactForm() {
         }
         form.reset();
       } else {
-        throw new Error('Form submission failed');
+        throw new Error(resData.message || 'Submission failed');
       }
     } catch (error) {
-      // Fallback: Open mailto link so the message is never lost!
+      console.warn('FormSubmit endpoint issue, using mailto fallback:', error);
       const mailSubject = subjectInput ? `[Portfolio] ${subjectInput}` : `[Portfolio Contact] Message from ${name}`;
       const mailBody = `Name: ${name}\nSender Email: ${email}\n\nMessage:\n${message}`;
 
