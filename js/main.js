@@ -403,9 +403,19 @@ function initLiveStats() {
 async function fetchGitHubStats() {
   const reposVal = document.getElementById('gh-repos-val');
   const followersVal = document.getElementById('gh-followers-val');
+  const streakVal = document.getElementById('gh-streak-val');
+  const chartImg = document.getElementById('gh-chart-img');
+
+  const cacheBust = `?t=${Date.now()}`;
+
+  if (chartImg) {
+    chartImg.src = `https://ghchart.rshah.org/C1502E/Varsha-shekhawat${cacheBust}`;
+  }
 
   try {
-    const res = await fetch('https://api.github.com/users/Varsha-shekhawat');
+    const res = await fetch(`https://api.github.com/users/Varsha-shekhawat${cacheBust}`, {
+      cache: 'no-store',
+    });
     if (!res.ok) throw new Error('GitHub API response error');
     const data = await res.json();
 
@@ -418,6 +428,20 @@ async function fetchGitHubStats() {
   } catch (err) {
     console.warn('GitHub API fetch failed, keeping static fallback values.', err);
   }
+
+  try {
+    const contribRes = await fetch(`https://github-contributions-api.jogruber.de/v4/Varsha-shekhawat?y=last&_=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!contribRes.ok) throw new Error('GitHub contributions API error');
+    const contribData = await contribRes.json();
+
+    if (contribData?.total?.lastYear !== undefined && streakVal) {
+      streakVal.textContent = contribData.total.lastYear;
+    }
+  } catch (err) {
+    console.warn('GitHub contributions fetch failed, keeping static fallback value.', err);
+  }
 }
 
 async function fetchLeetCodeStats() {
@@ -428,29 +452,44 @@ async function fetchLeetCodeStats() {
   const ring = document.getElementById('leetcode-ring');
 
   const maxSolved = 400; // Benchmark for progress ring
-  let totalSolved = 107;
+  let totalSolved = 159;
 
-  try {
-    const res = await fetch('https://leetcode-api-faisalshohag.vercel.app/VarshaShekhawat');
-    if (!res.ok) throw new Error('LeetCode proxy response error');
-    const data = await res.json();
+  const endpoints = [
+    `https://leetcode-api-faisalshohag.vercel.app/VarshaShekhawat?t=${Date.now()}`,
+    `https://alfa-leetcode-api.onrender.com/VarshaShekhawat/solved?t=${Date.now()}`,
+  ];
 
-    if (data.totalSolved !== undefined) {
-      totalSolved = data.totalSolved;
-      if (totalVal) totalVal.textContent = totalSolved;
-      if (easyVal) easyVal.textContent = data.easySolved ?? 52;
-      if (medVal) medVal.textContent = data.mediumSolved ?? 45;
-      if (hardVal) hardVal.textContent = data.hardSolved ?? 10;
+  let updated = false;
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) continue;
+      const data = await res.json();
+
+      const solved = data.totalSolved ?? data.solvedProblem;
+      if (solved !== undefined && Number.isFinite(Number(solved)) && Number(solved) > 0) {
+        totalSolved = Number(solved);
+        if (totalVal) totalVal.textContent = totalSolved;
+        if (easyVal && data.easySolved !== undefined) easyVal.textContent = data.easySolved;
+        if (medVal && data.mediumSolved !== undefined) medVal.textContent = data.mediumSolved;
+        if (hardVal && data.hardSolved !== undefined) hardVal.textContent = data.hardSolved;
+        updated = true;
+        break;
+      }
+    } catch (err) {
+      console.warn(`LeetCode API endpoint failed (${url}):`, err);
     }
-  } catch (err) {
-    console.warn('LeetCode API fetch failed, keeping static fallback values.', err);
-  } finally {
-    if (ring) {
-      const circumference = 251.2;
-      const ratio = Math.min(totalSolved / maxSolved, 1);
-      const offset = circumference - (ratio * circumference);
-      ring.style.strokeDashoffset = offset;
-    }
+  }
+
+  if (!updated) {
+    console.warn('All LeetCode API endpoints failed, keeping latest fallback values.');
+  }
+
+  if (ring) {
+    const circumference = 251.2;
+    const ratio = Math.min(totalSolved / maxSolved, 1);
+    const offset = circumference - (ratio * circumference);
+    ring.style.strokeDashoffset = offset;
   }
 }
 

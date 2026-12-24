@@ -51,4 +51,4 @@ npx serve .
 
 ## 📝 License
 
-© 2025 Varsha Shekhawat. All rights reserved.
+© 2026 Varsha Shekhawat. All rights reserved.
